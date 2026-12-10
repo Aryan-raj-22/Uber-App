@@ -46,7 +46,11 @@ public class RideService {
 
         Ride savedRide = rideRepository.save(ride);
 
-        // Step 2: Publish even to Kafka
+        //Update status to Matching before publishing so consumer updates aren't overwritten
+        savedRide.setStatus(RideStatus.MATCHING);
+        savedRide = rideRepository.save(savedRide);
+
+        // Step 2: Publish event to Kafka
         // Matching service will consume this and find nearest driver
 
         RideRequestedEvent event = new RideRequestedEvent(
@@ -62,10 +66,6 @@ public class RideService {
 
         kafkaTemplate.send(RIDE_REQUESTED_TOPIC, savedRide.getId(), event);
         log.info("RideRequestedEvent published to Kafka for ride: {}", savedRide.getId());
-
-        //Update status to Matching
-        savedRide.setStatus(RideStatus.MATCHING);
-        rideRepository.save(savedRide);
 
         return mapToResponse(savedRide);
     }
